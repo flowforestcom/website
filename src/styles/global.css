@@ -564,3 +564,25 @@ a:focus-visible {
 .product-policy-link {
   font-size: 0.85rem;
 }
+
+.product-store-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  margin: 0 0 18px;
+  padding: 13px 22px;
+  background: var(--black);
+  color: var(--white);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: 2px;
+  transition: opacity 160ms ease;
+}
+
+.product-store-link:hover,
+.product-store-link:focus-visible {
+  opacity: 0.82;
+}

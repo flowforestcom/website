@@ -81,6 +81,13 @@ const products = defineCollection({
         href: z.string(),
       })
       .optional(),
+    /** Public store listing, rendered as the card's primary call to action. */
+    store: z
+      .object({
+        label: z.string(),
+        href: z.string().url(),
+      })
+      .optional(),
   }),
 });
 
