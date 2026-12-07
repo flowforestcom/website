@@ -8,7 +8,7 @@ interface Props {
 
 const { product } = Astro.props;
 const { Content } = await render(product);
-const { name, step, lede, features, status, visual, link } = product.data;
+const { name, step, lede, features, status, visual, link, store } = product.data;
 ---
 
 <article class={`product product-${visual}`}>
@@ -21,6 +21,13 @@ const { name, step, lede, features, status, visual, link } = product.data;
       {features.map((feature) => <li>{feature}</li>)}
     </ul>
     <p class="product-status">{status}</p>
+    {store && (
+      <p>
+        <a class="product-store-link" href={store.href} rel="noopener">
+          {store.label} <span aria-hidden="true">↗</span>
+        </a>
+      </p>
+    )}
     {link && (
       <p><a class="product-policy-link" href={link.href}>{link.label}</a></p>
     )}
