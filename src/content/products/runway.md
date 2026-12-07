@@ -2,13 +2,13 @@
 order: 2
 name: Runway
 step: 02 / Connect
-lede: A knowledge workspace built around your files.
+lede: Your notes stay readable outside Runway.
 features:
-  - Local-first Markdown workspace
-  - Links, backlinks, and structured relationships
-  - External edits reconcile live
+  - Plain Markdown files
+  - Links and backlinks
+  - Conflict-free sync
 status: Desktop and web · In development
 visual: runway
 ---
 
-Runway helps ideas become connected knowledge while keeping Markdown on disk as the source of truth. Your notes remain readable, portable, and open to every tool you choose.
+Runway keeps your notes as Markdown files on disk, so another editor can open them. An index built from those files adds links and search, and changes sync without overwriting each other.
