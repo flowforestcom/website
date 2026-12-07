@@ -4,9 +4,9 @@ name: Flare
 step: 01 / Capture
 lede: Capture a thought before it disappears.
 features:
-  - On-device transcription
-  - No account, ads, analytics, or internet permission
+  - On-device English transcription
   - Markdown files with tags and YAML front matter
+  - No account, ads or analytics
 status: Android · Available on Google Play
 visual: flare
 store:
@@ -17,4 +17,4 @@ link:
   href: /flare/privacy-policy/
 ---
 
-Flare turns your voice into plain Markdown notes with live English transcription that runs entirely on your Android phone.
+Flare saves each voice note as Markdown on your phone, with tags and YAML front matter. It uses the internet only when you download an extra transcription model. No accounts, ads or analytics, and copies can go to a folder you pick.

@@ -4,11 +4,11 @@ name: Slate
 step: 03 / Reflect
 lede: A daily page made for the Pencil.
 features:
-  - One focused page per day
+  - One page per day
   - Custom brushes and paper styles
-  - Folder or iCloud sync, plus PDF export
+  - Vector PDF export
 status: iPad and Mac · In development
 visual: slate
 ---
 
-Slate is a pencil-first journal and planner for iPad and Mac. Its custom brush engine makes writing feel direct, while your pages remain yours to sync, export, and keep.
+Write or sketch on a page for each day, with brushes you make in the brush studio. Pages sync between iPad and Mac through iCloud or a shared folder, and export as vector PDFs.
