@@ -2,7 +2,8 @@
 
 Static marketing site for [Flowforest](https://flowforest.com) — local-first tools that serve one person well.
 
-Built with [Astro](https://astro.build). Output is static; deploy `dist/` to any static host.
+Built with [Astro](https://astro.build). Output is static, deployed to a
+Cloudflare Worker as static assets.
 
 ## Structure
 
@@ -76,5 +77,21 @@ pnpm check     # astro check, then build
 
 ## Deploy
 
-`pnpm build`, then deploy `dist/` to Cloudflare Pages. `_headers` is copied from
-`public/` into the build output and is picked up automatically.
+flowforest.com is served by a Cloudflare Worker named `flowforest-website` that
+serves static assets, with the domain attached as a custom domain. It is not a
+Pages project, despite what this file said before December 2026.
+
+```sh
+pnpm build
+npx wrangler deploy
+```
+
+`wrangler.jsonc` names the worker and points it at `dist/`, so no flags are
+needed. `_headers` is copied from `public/` into the build output and Workers
+static assets honours it.
+
+Automatic deploys come from Workers Builds on the GitHub repository. When that
+connection's build token is stale, a push builds nothing and the dashboard
+reports "The build token selected for this build has been deleted or rolled".
+Deploying with wrangler from a machine with a valid login is the fallback; on
+this Mac that login is stored in `~/Library/Preferences/.wrangler/config/`.
