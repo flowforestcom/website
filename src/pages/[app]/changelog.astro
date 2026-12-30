@@ -1,0 +1,187 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import { Effect } from 'effect';
+import { prepareReleases, scopeHeadingIds } from '../../lib/changelog';
+import '../../styles/global.css';
+
+export async function getStaticPaths() {
+  const apps = await getCollection('changelogApps');
+  return apps.map((appEntry) => ({
+    params: { app: appEntry.data.app },
+    props: { appEntry },
+  }));
+}
+
+interface Props {
+  appEntry: CollectionEntry<'changelogApps'>;
+}
+
+const { appEntry } = Astro.props;
+const app = appEntry.data;
+
+const allEntries = await getCollection('changelogs');
+const entryByVersion = new Map<string, CollectionEntry<'changelogs'>>();
+const releaseInputs = allEntries
+  .filter((entry) => entry.data.app === app.app && entry.data.published)
+  .map((entry) => {
+    entryByVersion.set(entry.data.version, entry);
+    return entry.data;
+  });
+
+const prepared = Effect.runSync(prepareReleases(app.app, releaseInputs));
+const renderedReleases = await Promise.all(
+  prepared.map(async (item) => {
+    const entry = entryByVersion.get(item.version);
+    if (!entry) {
+      throw new Error(`Missing changelog entry for ${app.app} ${item.version}`);
+    }
+    if (entry.rendered?.html !== undefined) {
+      return {
+        ...item,
+        bodyHtml: scopeHeadingIds(entry.rendered.html, item.anchorId),
+        Content: undefined,
+      };
+    }
+    const { Content } = await render(entry);
+    return { ...item, bodyHtml: undefined, Content };
+  }),
+);
+
+const releaseCount = renderedReleases.length;
+const latest = renderedReleases[0];
+const rssHref = `/${app.app}/changelog/rss.xml`;
+---
+
+<Base
+  title={app.title}
+  description={app.description}
+  canonical={`/${app.app}/changelog/`}
+  rss={{ title: `${app.name} changelog`, href: rssHref }}
+>
+  <div class="changelog-page">
+    <header class="cl-hero">
+      <div class="cl-masthead">
+        <p class="section-label">{app.eyebrow}</p>
+        <div class="cl-title-row">
+          <h1>{app.heading}</h1>
+          {latest && (
+            <p class="cl-meta-line">
+              <span>{releaseCount} {releaseCount === 1 ? 'release' : 'releases'}</span>
+              <span>latest <a href={`#${latest.anchorId}`}>{latest.version}</a></span>
+            </p>
+          )}
+        </div>
+        <p class="cl-intro">{app.intro}</p>
+
+        <div class="cl-actions">
+          {app.primaryAction && (
+            <a class="cl-primary-link" href={app.primaryAction.href} rel="noopener">
+              {app.primaryAction.label} <span aria-hidden="true">↗</span>
+            </a>
+          )}
+          <nav class="cl-action-links" aria-label={`${app.name} changelog links`}>
+            {app.links?.map((link) => (
+              <a
+                href={link.href}
+                rel={link.external ? 'noopener' : undefined}
+              >
+                {link.label}{link.external && <span aria-hidden="true"> ↗</span>}
+              </a>
+            ))}
+            <a href={rssHref}>RSS</a>
+          </nav>
+        </div>
+
+        {releaseCount > 0 && (
+          <nav class="cl-jump" aria-label="Jump to version">
+            <span class="cl-jump-label">Versions</span>
+            <div class="cl-jump-list">
+              {renderedReleases.map((release) => (
+                <a
+                  href={`#${release.anchorId}`}
+                  data-latest={release.isLatest ? '' : undefined}
+                >
+                  {release.version}
+                </a>
+              ))}
+            </div>
+          </nav>
+        )}
+      </div>
+    </header>
+
+    <section class="cl-releases" aria-label={`${app.name} releases`}>
+      {renderedReleases.map((release) => {
+        const { Content } = release;
+        const platform = release.entry.platform ?? app.platform;
+        const releaseLinks = release.entry.links;
+        return (
+          <article
+            id={release.anchorId}
+            class="cl-release"
+            aria-labelledby={`h-${release.anchorId}`}
+          >
+            <header class="cl-rail">
+              <div class="cl-rail-inner">
+                <div class="cl-ver-row">
+                  <h2 id={`h-${release.anchorId}`} class="cl-ver">
+                    <a href={`#${release.anchorId}`}>{release.version}</a>
+                  </h2>
+                  {release.isLatest && (
+                    <span class="cl-badge cl-badge-latest">Latest</span>
+                  )}
+                  {release.entry.statusBadge && (
+                    <span class="cl-badge cl-badge-muted">
+                      {release.entry.statusBadge}
+                    </span>
+                  )}
+                </div>
+
+                <p class="cl-date">
+                  {release.entry.publishedAt ? (
+                    <time datetime={release.entry.publishedAt}>
+                      {release.dateDisplay}
+                    </time>
+                  ) : (
+                    release.dateDisplay
+                  )}
+                </p>
+
+                <p class="cl-platform">{platform}</p>
+
+                {releaseLinks && releaseLinks.length > 0 && (
+                  <nav
+                    class="cl-links"
+                    aria-label={`${app.name} ${release.version} links`}
+                  >
+                    {releaseLinks.map((link) => (
+                      <a
+                        href={link.href}
+                        rel={link.external ? 'noopener' : undefined}
+                      >
+                        {link.label}{link.external && <span aria-hidden="true"> ↗</span>}
+                      </a>
+                    ))}
+                  </nav>
+                )}
+              </div>
+            </header>
+
+            <div class="cl-body">
+              <p class="cl-lead">{release.entry.summary}</p>
+              {release.bodyHtml !== undefined ? (
+                <Fragment set:html={release.bodyHtml} />
+              ) : (
+                Content && <Content />
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </section>
+  </div>
+
+  <a slot="footer" href="/">Flowforest</a>
+</Base>

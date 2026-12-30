@@ -18,13 +18,20 @@ src/
     pages/flare/privacy-policy.md privacy policy (Markdown body)
     sections/01-hero.md …         landing page sections, in order
     products/flare.md …           one file per product card
+    changelog-apps/*.md           app metadata for changelog pages
+    changelogs/<app>/*.md         curated user-facing release notes
   components/Section.astro        renders one section by its `type`
   components/Product.astro        renders one product card
   layouts/Base.astro              head, header, footer
+  lib/changelog.ts                Effect-based release validation and ordering
+  lib/rss.ts                      Effect-based RSS 2.0 feed generator
   pages/index.astro               landing page
   pages/flare/privacy-policy.astro
+  pages/[app]/changelog.astro     per-app changelog page
+  pages/[app]/changelog/rss.xml.ts per-app RSS 2.0 feed
   styles/global.css               all site styles
   scripts/hero-contours.js        animated hero canvas
+test/changelog.test.ts            unit tests for ordering and RSS XML
 r&d/hero-animated.html            hero prototype, excluded from the build
 ```
 
@@ -40,8 +47,12 @@ layout and markup only.
   `type` the schema allows.
 - **Products** — one file per card in `src/content/products/`. The body is the
   description paragraph; `name`, `step`, `lede`, `features`, `status`, and the
-  optional `link` are frontmatter. `visual` selects the illustration
+  optional `links` are frontmatter. `visual` selects the illustration
   (`flare`, `runway`, or `slate`).
+- **App changelogs** — app metadata lives in `src/content/changelog-apps/` and
+  curated user-facing release notes live in `src/content/changelogs/<app>/`
+  (one Markdown file per version, plain semver without a leading `v`). Each app
+  publishes `/<app>/changelog/` and `/<app>/changelog/rss.xml`.
 - **Page metadata** — `<title>` and meta description live in
   `src/content/pages/home.md` and `src/content/pages/flare/privacy-policy.md`.
   The privacy policy body is plain Markdown with `##` headings; `heading`,
@@ -57,6 +68,7 @@ pnpm install
 pnpm dev       # http://127.0.0.1:8000
 pnpm build     # -> dist/
 pnpm preview   # serve the built output
+pnpm test      # run unit tests (node:test)
 pnpm check     # astro check, then build
 ```
 

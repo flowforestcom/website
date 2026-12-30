@@ -75,11 +75,13 @@ const products = defineCollection({
     status: z.string(),
     /** Selects the product's visual in `src/components/Section.astro`. */
     visual: z.enum(['flare', 'runway', 'slate']),
-    link: z
-      .object({
-        label: z.string(),
-        href: z.string(),
-      })
+    links: z
+      .array(
+        z.object({
+          label: z.string(),
+          href: z.string(),
+        }),
+      )
       .optional(),
     /** Public store listing, rendered as the card's primary call to action. */
     store: z
@@ -91,4 +93,65 @@ const products = defineCollection({
   }),
 });
 
-export const collections = { pages, sections, products };
+/** App-level metadata for public changelog pages (`/<app>/changelog/`). */
+const changelogApps = defineCollection({
+  loader: glob({ base: './src/content/changelog-apps', pattern: '*.md' }),
+  schema: z.object({
+    app: z.enum(['flare', 'flare-sidekick']),
+    name: z.string(),
+    title: z.string(),
+    description: z.string(),
+    eyebrow: z.string(),
+    heading: z.string(),
+    intro: z.string(),
+    platform: z.string(),
+    primaryAction: z
+      .object({
+        label: z.string(),
+        href: z.url(),
+      })
+      .optional(),
+    links: z
+      .array(
+        z.object({
+          label: z.string(),
+          href: z.string(),
+          external: z.boolean().optional(),
+        }),
+      )
+      .optional(),
+  }),
+});
+
+/** Curated, user-facing release entries rendered on `/<app>/changelog/`. */
+const changelogs = defineCollection({
+  loader: glob({ base: './src/content/changelogs', pattern: '**/*.md' }),
+  schema: z.object({
+    app: z.enum(['flare', 'flare-sidekick']),
+    /** Plain semantic version without a leading "v" (e.g. "0.3.1"). */
+    version: z.string(),
+    /** Verified ISO release date (YYYY-MM-DD) used for display and RSS pubDate. */
+    publishedAt: z.string().optional(),
+    /** Display date when an exact day-of-month is not verified (e.g. "September 2026"). */
+    dateLabel: z.string().optional(),
+    /** One-to-two sentence user-facing lead shown above the release notes body. */
+    summary: z.string(),
+    /** Optional per-release platform override. */
+    platform: z.string().optional(),
+    /** Optional muted status badge shown in the sticky rail (e.g. "Superseded"). */
+    statusBadge: z.string().optional(),
+    /** Optional release-specific links shown in the sticky rail. */
+    links: z
+      .array(
+        z.object({
+          label: z.string(),
+          href: z.string(),
+          external: z.boolean().optional(),
+        }),
+      )
+      .optional(),
+    published: z.boolean().default(true),
+  }),
+});
+
+export const collections = { pages, sections, products, changelogApps, changelogs };

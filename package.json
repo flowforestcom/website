@@ -9,13 +9,16 @@
     "serve": "astro dev",
     "build": "astro build",
     "preview": "astro preview --port 8000",
+    "test": "node --test test/*.test.ts",
     "check": "astro check && astro build"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "astro": "^7.3.2"
+    "astro": "^7.3.2",
+    "effect": "^4.2.2"
   }
 }
