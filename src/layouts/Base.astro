@@ -3,12 +3,17 @@ interface Props {
   title: string;
   description?: string;
   canonical?: string;
+  rss?: {
+    title: string;
+    href: string;
+  };
 }
 
 const {
   title,
   description = 'Flowforest builds tools that serve one person well: local-first, portable, and independent of platforms.',
   canonical,
+  rss,
 } = Astro.props;
 
 const canonicalURL = canonical ? new URL(canonical, Astro.site) : new URL(Astro.url.pathname, Astro.site);
@@ -22,6 +27,7 @@ const canonicalURL = canonical ? new URL(canonical, Astro.site) : new URL(Astro.
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
+    {rss && <link rel="alternate" type="application/rss+xml" title={rss.title} href={rss.href} />}
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
