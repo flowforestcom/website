@@ -53,10 +53,25 @@ const escapeHtmlText = (input: string): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-const buildDescriptionHtml = (summary: string, bodyHtml?: string): string => {
+export const absolutizeRelativeUrls = (html: string, origin: string): string => {
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  return html.replace(
+    /(\b(?:href|src)=)(["'])(\/(?!\/)[^"']*)\2/gi,
+    (_match, attr: string, quote: string, path: string) =>
+      `${attr}${quote}${normalizedOrigin}${path}${quote}`,
+  );
+};
+
+const buildDescriptionHtml = (
+  summary: string,
+  origin: string,
+  bodyHtml?: string,
+): string => {
   const lead = `<p>${escapeHtmlText(summary)}</p>`;
   const trimmedBody = bodyHtml?.trim();
-  return trimmedBody ? `${lead}\n${trimmedBody}` : lead;
+  return trimmedBody
+    ? `${lead}\n${absolutizeRelativeUrls(trimmedBody, origin)}`
+    : lead;
 };
 
 export const buildRssXml = (
@@ -74,6 +89,7 @@ export const buildRssXml = (
 
     const pageUrl = yield* resolveUrl(feed.pagePath, feed.siteUrl, 'channel link');
     const feedUrl = yield* resolveUrl(feed.feedPath, feed.siteUrl, 'feed self');
+    const siteOrigin = new URL(pageUrl).origin;
     const language = feed.language ?? 'en';
 
     const latestPubDate = feed.items.reduce<Date | undefined>((latest, item) => {
@@ -90,7 +106,11 @@ export const buildRssXml = (
           );
         }
         const itemUrl = `${pageUrl}#${encodeURIComponent(item.anchorId)}`;
-        const descriptionHtml = buildDescriptionHtml(item.summary, item.bodyHtml);
+        const descriptionHtml = buildDescriptionHtml(
+          item.summary,
+          siteOrigin,
+          item.bodyHtml,
+        );
         const lines = [
           '    <item>',
           `      <title>${escapeXml(item.title)}</title>`,

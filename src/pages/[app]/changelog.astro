@@ -23,12 +23,12 @@ const app = appEntry.data;
 
 const allEntries = await getCollection('changelogs');
 const entryByVersion = new Map<string, CollectionEntry<'changelogs'>>();
-const releaseInputs = allEntries
-  .filter((entry) => entry.data.app === app.app && entry.data.published)
-  .map((entry) => {
+const releaseInputs = allEntries.map((entry) => {
+  if (entry.data.app === app.app && entry.data.published) {
     entryByVersion.set(entry.data.version, entry);
-    return entry.data;
-  });
+  }
+  return { ...entry.data, id: entry.id };
+});
 
 const prepared = Effect.runSync(prepareReleases(app.app, releaseInputs));
 const renderedReleases = await Promise.all(
@@ -50,8 +50,9 @@ const renderedReleases = await Promise.all(
 );
 
 const releaseCount = renderedReleases.length;
-const latest = renderedReleases[0];
+const latest = renderedReleases.find((item) => item.isLatest) ?? renderedReleases[0];
 const rssHref = `/${app.app}/changelog/rss.xml`;
+const isExternalHref = (href: string): boolean => href.startsWith('https://');
 ---
 
 <Base
@@ -77,19 +78,28 @@ const rssHref = `/${app.app}/changelog/rss.xml`;
 
         <div class="cl-actions">
           {app.primaryAction && (
-            <a class="cl-primary-link" href={app.primaryAction.href} rel="noopener">
+            <a
+              class="cl-primary-link"
+              href={app.primaryAction.href}
+              target={isExternalHref(app.primaryAction.href) ? '_blank' : undefined}
+              rel={isExternalHref(app.primaryAction.href) ? 'noopener noreferrer' : undefined}
+            >
               {app.primaryAction.label} <span aria-hidden="true">↗</span>
             </a>
           )}
           <nav class="cl-action-links" aria-label={`${app.name} changelog links`}>
-            {app.links?.map((link) => (
-              <a
-                href={link.href}
-                rel={link.external ? 'noopener' : undefined}
-              >
-                {link.label}{link.external && <span aria-hidden="true"> ↗</span>}
-              </a>
-            ))}
+            {app.links?.map((link) => {
+              const external = isExternalHref(link.href);
+              return (
+                <a
+                  href={link.href}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
+                >
+                  {link.label}{(link.external ?? external) && <span aria-hidden="true"> ↗</span>}
+                </a>
+              );
+            })}
             <a href={rssHref}>RSS</a>
           </nav>
         </div>
@@ -156,14 +166,18 @@ const rssHref = `/${app.app}/changelog/rss.xml`;
                     class="cl-links"
                     aria-label={`${app.name} ${release.version} links`}
                   >
-                    {releaseLinks.map((link) => (
-                      <a
-                        href={link.href}
-                        rel={link.external ? 'noopener' : undefined}
-                      >
-                        {link.label}{link.external && <span aria-hidden="true"> ↗</span>}
-                      </a>
-                    ))}
+                    {releaseLinks.map((link) => {
+                      const external = isExternalHref(link.href);
+                      return (
+                        <a
+                          href={link.href}
+                          target={external ? '_blank' : undefined}
+                          rel={external ? 'noopener noreferrer' : undefined}
+                        >
+                          {link.label}{(link.external ?? external) && <span aria-hidden="true"> ↗</span>}
+                        </a>
+                      );
+                    })}
                   </nav>
                 )}
               </div>

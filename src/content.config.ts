@@ -63,6 +63,11 @@ const sections = defineCollection({
   ]),
 });
 
+/** Only allow root-relative paths or https:// URLs for site links. */
+const safeHref = z
+  .string()
+  .regex(/^(\/|https:\/\/)/, 'href must start with "/" or "https://"');
+
 /** One entry per product card. The Markdown body is the description. */
 const products = defineCollection({
   loader: glob({ base: './src/content/products', pattern: '*.md' }),
@@ -79,7 +84,7 @@ const products = defineCollection({
       .array(
         z.object({
           label: z.string(),
-          href: z.string(),
+          href: safeHref,
         }),
       )
       .optional(),
@@ -87,7 +92,7 @@ const products = defineCollection({
     store: z
       .object({
         label: z.string(),
-        href: z.string().url(),
+        href: z.url(),
       })
       .optional(),
   }),
@@ -115,7 +120,7 @@ const changelogApps = defineCollection({
       .array(
         z.object({
           label: z.string(),
-          href: z.string(),
+          href: safeHref,
           external: z.boolean().optional(),
         }),
       )
@@ -125,7 +130,12 @@ const changelogApps = defineCollection({
 
 /** Curated, user-facing release entries rendered on `/<app>/changelog/`. */
 const changelogs = defineCollection({
-  loader: glob({ base: './src/content/changelogs', pattern: '**/*.md' }),
+  loader: glob({
+    base: './src/content/changelogs',
+    pattern: '**/*.md',
+    // Preserve dots in version filenames so entry.id matches `${app}/${version}`.
+    generateId: ({ entry }) => entry.replace(/\.md$/, ''),
+  }),
   schema: z.object({
     app: z.enum(['flare', 'flare-sidekick']),
     /** Plain semantic version without a leading "v" (e.g. "0.3.1"). */
@@ -145,7 +155,7 @@ const changelogs = defineCollection({
       .array(
         z.object({
           label: z.string(),
-          href: z.string(),
+          href: safeHref,
           external: z.boolean().optional(),
         }),
       )

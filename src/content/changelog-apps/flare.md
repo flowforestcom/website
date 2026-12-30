@@ -13,4 +13,6 @@ primaryAction:
 links:
   - label: Privacy policy
     href: /flare/privacy-policy/
+  - label: Flare Sidekick changelog
+    href: /flare-sidekick/changelog/
 ---

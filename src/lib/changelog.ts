@@ -18,12 +18,21 @@ export class InvalidDateError extends Data.TaggedError('InvalidDateError')<{
   readonly message: string;
 }> {}
 
+export class EntryIdMismatchError extends Data.TaggedError('EntryIdMismatchError')<{
+  readonly app: string;
+  readonly version: string;
+  readonly entryId: string;
+  readonly expectedId: string;
+}> {}
+
 export type ChangelogError =
   | InvalidVersionError
   | DuplicateVersionError
-  | InvalidDateError;
+  | InvalidDateError
+  | EntryIdMismatchError;
 
 export interface ChangelogReleaseInput {
+  readonly id?: string | undefined;
   readonly app: string;
   readonly version: string;
   readonly publishedAt?: string | undefined;
@@ -68,7 +77,7 @@ export const formatDisplayDate = (date: Date): string =>
  */
 export const scopeHeadingIds = (html: string, anchorId: string): string =>
   html.replace(
-    /<(h[1-6])(\s[^>]*?)\bid="([^"]+)"/g,
+    /<(h[1-6])(\s[^>]*?(?<=\s))id="([^"]+)"/g,
     (_match, tag: string, attrs: string, id: string) =>
       `<${tag}${attrs}id="${anchorId}-${id}"`,
   );
@@ -163,6 +172,29 @@ export const prepareReleases = <T extends ChangelogReleaseInput>(
   entries: ReadonlyArray<T>,
 ): Effect.Effect<ReadonlyArray<PreparedRelease<T>>, ChangelogError> =>
   Effect.gen(function* () {
+    // Verify file path / entry ID consistency for any entry belonging to this app
+    // by either its frontmatter or its directory prefix.
+    yield* Effect.forEach(entries, (entry) => {
+      if (entry.id === undefined) return Effect.void;
+      const normalizedId = entry.id.replace(/\.md$/, '');
+      const belongsToApp =
+        entry.app === app || normalizedId.startsWith(`${app}/`);
+      if (!belongsToApp) return Effect.void;
+
+      const expectedId = `${entry.app}/${entry.version}`;
+      if (normalizedId !== expectedId) {
+        return Effect.fail(
+          new EntryIdMismatchError({
+            app: entry.app,
+            version: entry.version,
+            entryId: entry.id,
+            expectedId,
+          }),
+        );
+      }
+      return Effect.void;
+    });
+
     const visible = entries.filter(
       (entry) => entry.app === app && entry.published !== false,
     );
@@ -212,9 +244,13 @@ export const prepareReleases = <T extends ChangelogReleaseInput>(
     }
 
     const sorted = Arr.sort(validated, descendingSemVerOrder);
+    const firstStableIndex = sorted.findIndex(
+      (item) => !SemVer.isPrerelease(item.semver),
+    );
+    const latestIndex = firstStableIndex >= 0 ? firstStableIndex : 0;
 
     return sorted.map((item, index) => ({
       ...item,
-      isLatest: index === 0,
+      isLatest: index === latestIndex,
     }));
   });

@@ -8,7 +8,12 @@ import {
   prepareReleases,
   scopeHeadingIds,
 } from '../src/lib/changelog.ts';
-import { buildRssXml, escapeXml, formatRfc2822 } from '../src/lib/rss.ts';
+import {
+  absolutizeRelativeUrls,
+  buildRssXml,
+  escapeXml,
+  formatRfc2822,
+} from '../src/lib/rss.ts';
 
 describe('changelog ordering and validation', () => {
   it('sorts releases newest-first by SemVer, marks latest, and filters apps/drafts', () => {
@@ -80,11 +85,78 @@ describe('changelog ordering and validation', () => {
     assert.equal(Exit.isFailure(missingDate), true);
   });
 
-  it('scopes heading IDs per release version to prevent duplicate DOM IDs', () => {
-    const html = '<h3 id="added">Added</h3><ul><li>One</li></ul><h3 id="improved">Improved</h3>';
+  it('scopes heading IDs per release version without rewriting data-id attributes', () => {
+    const html =
+      '<h3 id="added">Added</h3><h4 class="sub" data-id="keep" id="improved">Improved</h4><h3 data-id="only">Other</h3>';
     assert.equal(
       scopeHeadingIds(html, '0.3.0'),
-      '<h3 id="0.3.0-added">Added</h3><ul><li>One</li></ul><h3 id="0.3.0-improved">Improved</h3>',
+      '<h3 id="0.3.0-added">Added</h3><h4 class="sub" data-id="keep" id="0.3.0-improved">Improved</h4><h3 data-id="only">Other</h3>',
+    );
+  });
+
+  it('asserts entry ID matches app/version (with or without .md) and fails on mismatch', () => {
+    const ok = Effect.runSync(
+      prepareReleases('flare', [
+        { id: 'flare/0.3.1', app: 'flare', version: '0.3.1', publishedAt: '2026-12-08', summary: 'A' },
+        { id: 'flare/0.2.0.md', app: 'flare', version: '0.2.0', dateLabel: '2026', summary: 'B' },
+      ]),
+    );
+    assert.equal(ok.length, 2);
+
+    const wrongVersion = Effect.runSyncExit(
+      prepareReleases('flare', [
+        { id: 'flare/0.4.0', app: 'flare', version: '0.4.1', publishedAt: '2026-12-08', summary: 'Mismatch' },
+      ]),
+    );
+    assert.equal(Exit.isFailure(wrongVersion), true);
+    if (Exit.isFailure(wrongVersion)) {
+      const err = Cause.squash(wrongVersion.cause) as { _tag?: string };
+      assert.equal(err._tag, 'EntryIdMismatchError');
+    }
+
+    const wrongAppDir = Effect.runSyncExit(
+      prepareReleases('flare', [
+        { id: 'flare/0.1.0', app: 'flare-sidekick', version: '0.1.0', publishedAt: '2026-12-04', summary: 'Wrong dir' },
+      ]),
+    );
+    assert.equal(Exit.isFailure(wrongAppDir), true);
+    if (Exit.isFailure(wrongAppDir)) {
+      const err = Cause.squash(wrongAppDir.cause) as { _tag?: string };
+      assert.equal(err._tag, 'EntryIdMismatchError');
+    }
+  });
+
+  it('marks highest stable release as latest, excluding prereleases unless all are prereleases', () => {
+    const withPrerelease = Effect.runSync(
+      prepareReleases('flare', [
+        { app: 'flare', version: '1.0.0-rc.1', publishedAt: '2026-12-20', summary: 'RC' },
+        { app: 'flare', version: '0.9.0', publishedAt: '2026-12-10', summary: 'Stable' },
+        { app: 'flare', version: '0.8.0', publishedAt: '2026-12-01', summary: 'Older' },
+      ]),
+    );
+
+    assert.deepEqual(
+      withPrerelease.map((r) => ({ version: r.version, isLatest: r.isLatest })),
+      [
+        { version: '1.0.0-rc.1', isLatest: false },
+        { version: '0.9.0', isLatest: true },
+        { version: '0.8.0', isLatest: false },
+      ],
+    );
+
+    const onlyPrereleases = Effect.runSync(
+      prepareReleases('flare', [
+        { app: 'flare', version: '0.1.0-alpha.1', publishedAt: '2026-12-01', summary: 'Alpha' },
+        { app: 'flare', version: '0.2.0-beta.1', publishedAt: '2026-12-05', summary: 'Beta' },
+      ]),
+    );
+
+    assert.deepEqual(
+      onlyPrereleases.map((r) => ({ version: r.version, isLatest: r.isLatest })),
+      [
+        { version: '0.2.0-beta.1', isLatest: true },
+        { version: '0.1.0-alpha.1', isLatest: false },
+      ],
     );
   });
 });
@@ -144,6 +216,37 @@ describe('RSS 2.0 XML generation', () => {
     // Item without verified pubDate must not emit an invented <pubDate>
     const pubDateCount = xml.match(/<pubDate>/g)?.length ?? 0;
     assert.equal(pubDateCount, 1);
+  });
+
+  it('absolutizes root-relative href and src attributes in RSS HTML descriptions', () => {
+    const html =
+      '<p>See <a href="/flare/privacy-policy/">policy</a>, <a href="https://example.com">ext</a>, <a href="#0.3.1">local</a>, <img src="/logo.png" /></p>';
+    assert.equal(
+      absolutizeRelativeUrls(html, 'https://flowforest.com/'),
+      '<p>See <a href="https://flowforest.com/flare/privacy-policy/">policy</a>, <a href="https://example.com">ext</a>, <a href="#0.3.1">local</a>, <img src="https://flowforest.com/logo.png" /></p>',
+    );
+
+    const xml = Effect.runSync(
+      buildRssXml({
+        siteUrl: 'https://flowforest.com',
+        pagePath: '/flare/changelog/',
+        feedPath: '/flare/changelog/rss.xml',
+        title: 'Flare changelog',
+        description: 'Notes',
+        items: [
+          {
+            title: 'Flare 0.3.1',
+            anchorId: '0.3.1',
+            summary: 'Update.',
+            bodyHtml: '<p>Read <a href="/flare/privacy-policy/">privacy policy</a>.</p>',
+          },
+        ],
+      }),
+    );
+    assert.match(
+      xml,
+      /href=&quot;https:\/\/flowforest\.com\/flare\/privacy-policy\/&quot;/,
+    );
   });
 
   it('fails with RssBuildError when required fields or URLs are invalid', () => {

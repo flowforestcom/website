@@ -23,12 +23,12 @@ export const GET: APIRoute<RouteProps> = async ({ props, site }) => {
 
   const allEntries = await getCollection('changelogs');
   const htmlByVersion = new Map<string, string | undefined>();
-  const releaseInputs = allEntries
-    .filter((entry) => entry.data.app === app.app && entry.data.published)
-    .map((entry) => {
+  const releaseInputs = allEntries.map((entry) => {
+    if (entry.data.app === app.app && entry.data.published) {
       htmlByVersion.set(entry.data.version, entry.rendered?.html);
-      return entry.data;
-    });
+    }
+    return { ...entry.data, id: entry.id };
+  });
 
   const xml = Effect.runSync(
     Effect.gen(function* () {

@@ -45,7 +45,7 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html {
+  :root:has(.changelog-page) {
     scroll-behavior: smooth;
   }
 
@@ -640,7 +640,7 @@ a:focus-visible {
   align-items: baseline;
   flex-wrap: wrap;
   font-size: 0.85rem;
-  color: var(--grey-500);
+  color: var(--grey-700);
   font-variant-numeric: tabular-nums;
 }
 
@@ -651,7 +651,8 @@ a:focus-visible {
 }
 
 .cl-meta-line a {
-  color: var(--grey-700);
+  color: var(--ink);
+  font-weight: 500;
   text-decoration: none;
   transition: color 150ms ease;
 }
@@ -735,7 +736,7 @@ a:focus-visible {
 }
 
 .cl-jump-label {
-  color: var(--grey-500);
+  color: var(--grey-700);
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.15em;
@@ -751,7 +752,7 @@ a:focus-visible {
 }
 
 .cl-jump-list a {
-  color: var(--grey-500);
+  color: var(--grey-700);
   text-decoration: none;
   padding-bottom: 0.15em;
   border-bottom: 1px solid transparent;
@@ -856,7 +857,7 @@ a:focus-visible {
   margin: 0;
   font-size: 0.82rem;
   line-height: 1.45;
-  color: var(--grey-500);
+  color: var(--grey-700);
 }
 
 .cl-links {
@@ -908,6 +909,11 @@ a:focus-visible {
   font-weight: 600;
   letter-spacing: 0.15em;
   text-transform: uppercase;
+}
+
+.cl-body h3[id],
+.cl-body h4[id] {
+  scroll-margin-top: 96px;
 }
 
 .cl-body p {
